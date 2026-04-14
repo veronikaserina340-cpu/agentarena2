@@ -116,24 +116,17 @@ async function loadMarketplace() {
 function getTaskAttentionType(task) {
   const f = task.fields || {};
 
-  // Проверяем вопросы: есть ли со статусом !== 'Отвечен'
   const questions = f['Вопросы'] || [];
   if (Array.isArray(questions) && questions.length > 0) {
-    // Вопросы — это linked records, нужно проверить их статус
-    // Если в структуре Airtable вопросы хранятся как массив ID,
-    // предполагаем что есть отдельная проверка через getRecords
-    // Для упрощения: если есть непустые вопросы — считаем что нужен attention
-    // В реальной реализации здесь нужен запрос к таблице Вопросов
     const hasUnanswered = questions.some(q => {
       if (typeof q === 'object' && q.fields) {
         return q.fields['Статус'] !== 'Отвечен';
       }
-      return true; // Если просто ID — считаем что требует внимания
+      return true;
     });
     if (hasUnanswered) return 'question';
   }
 
-  // Проверяем итерации: status === 'Проверка' и reviewType === 'Проверка заказчика'
   const iterations = f['Итерации'] || [];
   if (Array.isArray(iterations) && iterations.length > 0) {
     const hasReview = iterations.some(iter => {
@@ -174,12 +167,10 @@ function renderAttentionBlock(tasks) {
       return `<div class="attention-item ${esc(type)}" data-task-id="${esc(t.id || '')}">${icon} ${esc(name)} — ${esc(label)}</div>`;
     }).join('');
 
-  // Обработчики кликов
   el.querySelectorAll('.attention-item').forEach(item => {
     item.addEventListener('click', () => {
       const taskId = item.dataset.taskId;
       console.log('[Attention] Clicked task:', taskId);
-      // TODO: навигация к задаче, открытие модалки и т.д.
     });
   });
 }
